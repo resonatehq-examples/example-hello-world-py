@@ -18,12 +18,16 @@
 
 Get started with a classic "Hello World!" example.
 
-This example executes `foo()` as a workflow where, `bar()`, and `baz()` are blocking steps.
+This example executes `foo()` as a durable async workflow where `bar()` and `baz()` are awaited steps.
 The workflow produces a greeting contributed to by each of the functions.
 
 ## How to run this example
 
-This example does NOT require the use of a Resonate Server.
+This example requires a running Resonate Server. Start one with:
+
+```shell
+resonate dev
+```
 
 Install dependencies:
 
