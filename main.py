@@ -1,37 +1,49 @@
-from resonate import Resonate, Context
-from typing import Generator, Any
+from __future__ import annotations
 
-resonate = Resonate.local()
+import asyncio
+import os
+import time
+from typing import TYPE_CHECKING
+
+from resonate.resonate import Resonate
+
+if TYPE_CHECKING:
+    from resonate.context import Context
 
 
-def baz(_: Context, greetee: str) -> str:
+async def baz(ctx: Context, greetee: str) -> str:
     print("running baz")
     return f"Hello {greetee} from baz!"
 
 
-def bar(_: Context, greetee: str) -> str:
+async def bar(ctx: Context, greetee: str) -> str:
     print("running bar")
     return f"Hello {greetee} from bar!"
 
 
-@resonate.register
-def foo(ctx: Context, greetee: str) -> Generator[Any, Any, str]:
+async def foo(ctx: Context, greetee: str) -> str:
     print("running foo")
     foo_greeting = f"Hello {greetee} from foo!"
-    bar_greeting = yield ctx.run(bar, greetee=greetee)
-    baz_greeting = yield ctx.run(baz, greetee=greetee)
+    bar_greeting = await ctx.run(bar, greetee=greetee)
+    baz_greeting = await ctx.run(baz, greetee=greetee)
     greeting = f"{foo_greeting} {bar_greeting} {baz_greeting}"
     return greeting
 
 
-def main():
+async def main() -> None:
+    url = os.environ.get("RESONATE_URL", "http://localhost:8001")
+    r = Resonate(url=url)
+    r.register(foo)
+    r.register(bar)
+    r.register(baz)
     try:
-        promise_id = "hello-world-example"
-        result = foo.run(promise_id, greetee="World")
+        promise_id = f"hello-world-{time.time_ns()}"
+        handle = r.run(promise_id, foo, "World")
+        result = await handle.result()
         print(result)
-    except Exception as e:
-        print(e)
+    finally:
+        await r.stop()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
